@@ -15,6 +15,26 @@ if device.modes[device.active_mode].name.lower() != "direct":
 
 ZONE = next(z for z in device.zones if z.type == ZoneType.MATRIX and z.matrix_map)
 
+LED_MAP = {led.name.lower(): led for led in device.leds}
+
+def find_led_ids(name):
+    """Returns the device LED ids for a key name, including a secondary "LED 2" if present."""
+    return [LED_MAP[n].id for n in (name, f"{name} led 2") if n in LED_MAP]
+
+CONTROL_KEY_NAMES = [
+    'key: escape',
+    'key: up arrow',
+    'key: down arrow',
+    'key: left arrow',
+    'key: right arrow',
+]
+CONTROL_LED_IDS = {i for name in CONTROL_KEY_NAMES for i in find_led_ids(name)}
+
+# Matrix map ids are zone-relative; convert to device ids and drop the control keys
+GRID = [[-1 if i is None or ZONE.leds[i].id in CONTROL_LED_IDS else ZONE.leds[i].id
+         for i in row]
+        for row in ZONE.matrix_map]
+
 class Game:
     SPECIAL_KEYS = {
         'esc': 'key: escape',
@@ -53,8 +73,7 @@ class Game:
         '<': ',', '>': '.', '?': '/'
     }
 
-    GRID = [[-1 if i is None else ZONE.id + i for i in row]
-            for row in ZONE.matrix_map]
+    GRID = GRID
 
     DEFAULT_COLOR = RGBColor(50, 50, 50)
     OFF_COLOR = RGBColor(0, 0, 0)
@@ -62,7 +81,7 @@ class Game:
     APPLE_COLOR = RGBColor(255, 0, 0)
     CONTROLS_COLOR = RGBColor(255, 255, 255)
 
-    LED_MAP = {led.name.lower(): led for led in device.leds}
+    LED_MAP = LED_MAP
 
     SIZE_X = len(GRID[0])
     SIZE_Y = len(GRID)
@@ -77,11 +96,8 @@ class Game:
 
         self.frame_colors = [self.OFF_COLOR] * len(device.leds)
 
-        self.frame_colors[82] = self.CONTROLS_COLOR
-        self.frame_colors[87] = self.CONTROLS_COLOR
-        self.frame_colors[83] = self.CONTROLS_COLOR
-        self.frame_colors[78] = self.CONTROLS_COLOR
-        self.frame_colors[0] = self.CONTROLS_COLOR
+        for led_id in CONTROL_LED_IDS:
+            self.frame_colors[led_id] = self.CONTROLS_COLOR
 
         self.start_frame_colors = self.frame_colors
 
@@ -310,7 +326,7 @@ try:
             if game.move_head():
                 game.draw(old_point)
             
-            sleep(0.25)
+            sleep(0.5)
         else:
             if game.starting:
                 game.start_animation()
