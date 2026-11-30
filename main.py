@@ -7,7 +7,7 @@ from pynput.keyboard import Key
 
 client = OpenRGBClient()
 
-grid = [
+GRID = [
     [-1, -1, 9, 15, 20, 25, -1, 35, 40, 45, 50, 56, 62, 67, 72, 75, 79, 84], 
     [1, 6, 10, 16, 21, 26, 30, 36, 41, 46, 51, 57, 63, 68, -1, 76, 80, 85], 
     [2, 11, 17, 22, 27, 31, 37, 42, 47, 52, 58, 64, 69, 70, -1, 77, 81, 86], 
@@ -16,19 +16,20 @@ grid = [
     [5, 8, 14, -1, -1, 34, -1, -1, -1, 55, -1, -1, 66, 74, -1, -1, -1, -1]
 ]
 
-off_color = RGBColor(0, 50, 0)
-on_color = RGBColor(255, 0, 0)
+OFF_COLOR = RGBColor(0, 50, 0)
+ON_COLOR = RGBColor(255, 0, 0)
 
 device = client.get_devices_by_type(DeviceType.KEYBOARD)[0]
-device.set_color(off_color)
+device.set_color(OFF_COLOR)
 
-led_map = {led.name.lower(): led for led in device.leds}
+LED_MAP = {led.name.lower(): led for led in device.leds}
+
+SIZE_X = len(GRID[0])
+SIZE_Y = len(GRID)
 
 current_x = 3
 current_y = 3
-device.leds[grid[current_y][current_x]].set_color(RGBColor(255, 0, 0))
-
-keys = []
+device.leds[GRID[current_y][current_x]].set_color(RGBColor(255, 0, 0))
 
 direction = 1
 
@@ -95,10 +96,10 @@ def get_leds_for_key(key):
 
     # Return both the primary LED and secondary "LED 2" if the key has one
     matched_leds = []
-    if base_name in led_map:
-        matched_leds.append(led_map[base_name])
-    if f"{base_name} led 2" in led_map:
-        matched_leds.append(led_map[f"{base_name} led 2"])
+    if base_name in LED_MAP:
+        matched_leds.append(LED_MAP[base_name])
+    if f"{base_name} led 2" in LED_MAP:
+        matched_leds.append(LED_MAP[f"{base_name} led 2"])
 
     return matched_leds
 
@@ -126,30 +127,46 @@ def move_head():
     global current_x, current_y, direction
 
     if direction == 0:
-        current_y -= 1
+        for step in range(1, SIZE_Y + 1):
+            next_y = (current_y - step) % SIZE_Y
+            if GRID[next_y][current_x] != -1:
+                current_y = next_y
+                break
     elif direction == 1:
-        current_x += 1
+        for step in range(1, SIZE_X + 1):
+            next_x = (current_x + step) % SIZE_X
+            if GRID[current_y][next_x] != -1:
+                current_x = next_x
+                break
     elif direction == 2:
-        current_y += 1
+        for step in range(1, SIZE_Y + 1):
+            next_y = (current_y + step) % SIZE_Y
+            if GRID[next_y][current_x] != -1:
+                current_y = next_y
+                break
     elif direction == 3:
-        current_x -= 1
+        for step in range(1, SIZE_X + 1):
+            next_x = (current_x - step) % SIZE_X
+            if GRID[current_y][next_x] != -1:
+                current_x = next_x
+                break
     
-    current_x = min(17, max(0, current_x))
-    current_y = min(5, max(0, current_y))
+    current_x = min(SIZE_X - 1, max(0, current_x))
+    current_y = min(SIZE_Y - 1, max(0, current_y))
 
 listener = keyboard.Listener(on_press=on_press, on_release=on_release, suppress=True)
 listener.start()
 
 try:
     while listener.is_alive():
-        sleep(0.25)
-
         move_head()
 
-        device.set_color(off_color)
-        if grid[current_y][current_x] != -1:
-            device.leds[grid[current_y][current_x]].set_color(on_color)
+        device.set_color(OFF_COLOR)
+        if GRID[current_y][current_x] != -1:
+            device.leds[GRID[current_y][current_x]].set_color(ON_COLOR)
 
         print(str(current_x) + ", " + str(current_y))
+
+        sleep(0.25)
 finally:
     listener.stop()
