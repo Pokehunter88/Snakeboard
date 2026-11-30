@@ -86,10 +86,15 @@ class Game:
     SIZE_X = len(GRID[0])
     SIZE_Y = len(GRID)
 
+    START_X = 2
+    START_Y = 3
+
+    START_LENGTH = 3
+
     INVINCIBLE = False
 
     def __init__(self):
-        self.current_x = 3
+        self.current_x = self.START_X + self.START_LENGTH - 1
         self.current_y = 3
 
         self.apple = [0, 0]
@@ -110,8 +115,8 @@ class Game:
 
         self.points = []
 
-        for i in range(3):
-            self.points.append([i + 1, 3])
+        for i in range(self.START_LENGTH):
+            self.points.append([i + self.START_X, self.START_Y])
         
         self.make_apple()
 
@@ -247,13 +252,13 @@ class Game:
             self.draw_point(point, self.OFF_COLOR)
 
     def start_animation(self):
-        self.points.append([len(self.points) + 1, 3])
+        self.points.append([len(self.points) + self.START_X, self.START_Y])
 
-        self.draw_point(self.points[-1], self.get_point_color(3, len(self.points)))
+        self.draw_point(self.points[-1], self.get_point_color(self.START_LENGTH, len(self.points) - 1))
 
         self.push_colors()
 
-        if len(self.points) >= 3:
+        if len(self.points) >= self.START_LENGTH:
             self.__init__()
             self.draw([0, 0])
             sleep(1)
@@ -292,10 +297,10 @@ class Game:
     def make_apple(self):
         position = None
 
-        while (position == None):
+        while position is None:
             point = [random.randint(0, self.SIZE_X - 1), random.randint(0, self.SIZE_Y - 1)]
 
-            if not point in self.points and self.GRID[point[1]][point[0]] != -1:
+            if point not in self.points and self.GRID[point[1]][point[0]] != -1:
                 position = point
 
         self.apple = position
@@ -310,6 +315,11 @@ device.set_color(game.OFF_COLOR)
 
 listener = keyboard.Listener(on_press=game.on_press, on_release=game.on_release, suppress=True)
 listener.start()
+
+if game.move_head():
+    game.draw([0, 0])
+
+sleep(0.5)
 
 try:
     while listener.is_alive():
@@ -326,7 +336,7 @@ try:
             if game.move_head():
                 game.draw(old_point)
             
-            sleep(0.5)
+            sleep(0.25)
         else:
             if game.starting:
                 game.start_animation()
