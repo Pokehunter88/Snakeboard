@@ -63,7 +63,7 @@ class Game:
     OFF_COLOR = RGBColor(0, 0, 0)
     ON_COLOR = RGBColor(255, 0, 0)
     APPLE_COLOR = RGBColor(255, 0, 0)
-    CONTROLS_COLOR = RGBColor(0, 0, 255)
+    CONTROLS_COLOR = RGBColor(255, 255, 255)
 
     LED_MAP = {led.name.lower(): led for led in device.leds}
 
@@ -88,6 +88,7 @@ class Game:
 
         self.direction = 1
         self.new_direction = 1
+        self.buffer_direction = -1
 
         self.dead = False
         self.starting = False
@@ -132,19 +133,32 @@ class Game:
         return matched_leds
 
     def on_press(self, key):
-        for led in self.get_leds_for_key(key):
-            self.frame_colors[led.id] = RGBColor(0, 0, 255)
+        # for led in self.get_leds_for_key(key):
+        #     self.frame_colors[led.id] = RGBColor(0, 0, 255)
 
-        if key == Key.up and self.direction != 2:
-            self.new_direction = 0
-        elif key == Key.down and self.direction != 0:
-            self.new_direction = 2
-        elif key == Key.right and self.direction != 3:
-            self.new_direction = 1
-        elif key == Key.left and self.direction != 1:
-            self.new_direction = 3
+        if self.direction == self.new_direction:
+            if key == Key.up and self.direction != 2:
+                self.new_direction = 0
+            elif key == Key.down and self.direction != 0:
+                self.new_direction = 2
+            elif key == Key.right and self.direction != 3:
+                self.new_direction = 1
+            elif key == Key.left and self.direction != 1:
+                self.new_direction = 3
+            else:
+                return
         else:
-            return
+            if key == Key.up and self.new_direction != 2:
+                self.buffer_direction = 0
+            elif key == Key.down and self.new_direction != 0:
+                self.buffer_direction = 2
+            elif key == Key.right and self.new_direction != 3:
+                self.buffer_direction = 1
+            elif key == Key.left and self.new_direction != 1:
+                self.buffer_direction = 3
+            else:
+                return
+            
 
     def on_release(self, key):
         if key == keyboard.Key.esc:
@@ -233,9 +247,9 @@ class Game:
             self.frame_colors[led_idx] = color
 
     def get_point_color(self, length, index):
-        r = min(int(((255 / length) * index * 1) + 1), 255)
-        g = min(int((((255 / length) * (length - index) * 1) + 1) * 0.4), 255)
-        return RGBColor(0, r, g)
+        a = min(int(((255 / length) * index * 1) + 1), 255)
+        b = min(int((((255 / length) * (length - index) * 1) + 1) * 0.4), 255)
+        return RGBColor(0, a, b)
 
     def draw(self, old_point):
         old_idx = self.GRID[old_point[1]][old_point[0]]
@@ -247,6 +261,8 @@ class Game:
             led_idx = self.GRID[point[1]][point[0]]
             if led_idx != -1:
                 self.frame_colors[led_idx] = self.get_point_color(length, i)
+
+        self.draw_point(self.apple, self.APPLE_COLOR)
 
         self.push_colors()
 
@@ -265,9 +281,9 @@ class Game:
             if not point in self.points and self.GRID[point[1]][point[0]] != -1:
                 position = point
 
-        self.draw_point(position, self.APPLE_COLOR)
-
         self.apple = position
+
+        self.draw_point(self.apple, self.APPLE_COLOR)
 
         print("Apple: " + str(position))
 
@@ -282,7 +298,13 @@ try:
     while listener.is_alive():
         if not game.dead:
             old_point = game.points[0]
-            game.direction = game.new_direction
+
+            if game.direction == game.new_direction and game.buffer_direction != -1:
+                game.direction = game.buffer_direction
+                game.new_direction = game.buffer_direction
+                game.buffer_direction = -1
+            else:
+                game.direction = game.new_direction
 
             if game.move_head():
                 game.draw(old_point)
