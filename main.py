@@ -1,5 +1,5 @@
 from openrgb import OpenRGBClient
-from openrgb.utils import RGBColor, DeviceType
+from openrgb.utils import RGBColor, DeviceType, OpenRGBDisconnected
 
 from time import sleep
 from pynput import keyboard
@@ -16,10 +16,14 @@ GRID = [
     [5, 8, 14, -1, -1, 34, -1, -1, -1, 55, -1, -1, 66, 74, -1, -1, -1, -1]
 ]
 
-OFF_COLOR = RGBColor(0, 50, 0)
+OFF_COLOR = RGBColor(0, 0, 0)
 ON_COLOR = RGBColor(255, 0, 0)
+CONTROLS_COLOR = RGBColor(0, 0, 255)
 
 device = client.get_devices_by_type(DeviceType.KEYBOARD)[0]
+if device.modes[device.active_mode].name.lower() != "direct":
+    device.set_mode("Direct")
+
 device.set_color(OFF_COLOR)
 
 LED_MAP = {led.name.lower(): led for led in device.leds}
@@ -29,9 +33,18 @@ SIZE_Y = len(GRID)
 
 current_x = 3
 current_y = 3
-device.leds[GRID[current_y][current_x]].set_color(RGBColor(255, 0, 0))
+
+frame_colors = [OFF_COLOR] * len(device.leds)
+
+frame_colors[82] = CONTROLS_COLOR
+frame_colors[87] = CONTROLS_COLOR
+frame_colors[83] = CONTROLS_COLOR
+frame_colors[78] = CONTROLS_COLOR
+frame_colors[0] = CONTROLS_COLOR
 
 direction = 1
+
+points = [[2, 3], [2, 3], [2, 3], [2, 3], [2, 3], [2, 3], [2, 3], [3, 3]]
 
 SPECIAL_KEYS = {
     'esc': 'key: escape',
@@ -105,7 +118,7 @@ def get_leds_for_key(key):
 
 def on_press(key):
     for led in get_leds_for_key(key):
-        led.set_color(RGBColor(0, 0, 255))
+        frame_colors[led.id] = RGBColor(0, 0, 255)
 
     global direction
     if key == Key.up:
@@ -124,7 +137,7 @@ def on_release(key):
         return False
 
 def move_head():
-    global current_x, current_y, direction
+    global current_x, current_y, direction, points
 
     if direction == 0:
         for step in range(1, SIZE_Y + 1):
@@ -154,19 +167,44 @@ def move_head():
     current_x = min(SIZE_X - 1, max(0, current_x))
     current_y = min(SIZE_Y - 1, max(0, current_y))
 
+    points.append([current_x, current_y])
+    points.pop(0)
+
+def draw(old_point):
+    global current_x, current_y, points
+
+    old_idx = GRID[old_point[1]][old_point[0]]
+    if old_idx != -1:
+        frame_colors[old_idx] = OFF_COLOR
+
+    length = len(points) - 1
+    for i, point in enumerate(points):
+        led_idx = GRID[point[1]][point[0]]
+        if led_idx != -1:
+            r = min(int(((255 / length) * i * 1) + 1), 255)
+            g = min(int((((255 / length) * (length - i) * 1) + 1) * 0.4), 255)
+            print(str(r) + ", " + str(g))
+            frame_colors[led_idx] = RGBColor(0, r, g)
+    
+    try:
+        device.set_colors(frame_colors, fast=True)
+    except OpenRGBDisconnected:
+        client.connect()
+
 listener = keyboard.Listener(on_press=on_press, on_release=on_release, suppress=True)
 listener.start()
 
 try:
     while listener.is_alive():
+        old_point = points[0]
+
         move_head()
 
-        device.set_color(OFF_COLOR)
-        if GRID[current_y][current_x] != -1:
-            device.leds[GRID[current_y][current_x]].set_color(ON_COLOR)
+        # device.set_color(OFF_COLOR)
+        draw(old_point)
 
-        print(str(current_x) + ", " + str(current_y))
+        # print(str(current_x) + ", " + str(current_y))
 
-        sleep(0.25)
+        sleep(0.175)
 finally:
     listener.stop()
