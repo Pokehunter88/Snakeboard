@@ -47,12 +47,17 @@ frame_colors[83] = CONTROLS_COLOR
 frame_colors[78] = CONTROLS_COLOR
 frame_colors[0] = CONTROLS_COLOR
 
+start_frame_colors = frame_colors
+
 direction = 1
 new_direction = 1
 
 dead = False
 
-points = [[1, 3], [2, 3], [3, 3]]
+points = []
+
+for i in range(3):
+    points.append([3, 3])
 
 SPECIAL_KEYS = {
     'esc': 'key: escape',
@@ -177,6 +182,7 @@ def move_head():
 
     if [current_x, current_y] in points:
         game_over()
+        return False
 
     points.append([current_x, current_y])
     points.pop(0)
@@ -185,21 +191,36 @@ def move_head():
         points.insert(0, points[0])
         make_apple()
 
+    return True
+
 def game_over():
     print("GAME OVER")
 
-    global dead
+    global dead, frame_colors
     dead = True
+    draw_point(apple, OFF_COLOR)
+    end_animation()
+    sleep(0.5)
+
+def end_animation():
+    print(points)
 
     for point in points:
-        led_idx = GRID[point[1]][point[0]]
-        if led_idx != -1:
-            frame_colors[led_idx] = RGBColor(255, 0, 0)
+        draw_point(point, RGBColor(255, 0, 0))
     
     try:
         device.set_colors(frame_colors, fast=True)
     except OpenRGBDisconnected:
         client.connect()
+    
+    if len(points) > 0:
+        point = points.pop(-1)
+        draw_point(point, OFF_COLOR)
+
+def draw_point(point, color):
+    led_idx = GRID[point[1]][point[0]]
+    if led_idx != -1:
+        frame_colors[led_idx] = color
 
 def draw(old_point):
     global current_x, current_y, points
@@ -231,8 +252,8 @@ def make_apple():
 
         if not point in points and GRID[point[1]][point[0]] != -1:
             position = point
-    
-    frame_colors[GRID[position[1]][position[0]]] = APPLE_COLOR
+
+    draw_point(position, APPLE_COLOR)
 
     apple = position
 
@@ -249,12 +270,13 @@ try:
             old_point = points[0]
             direction = new_direction
 
-            move_head()
-
-            draw(old_point)
+            if move_head():
+                draw(old_point)
+            
+            sleep(0.25)
         else:
-            game_over()
+            end_animation()
 
-        sleep(0.25)
+            sleep(0.1)
 finally:
     listener.stop()
