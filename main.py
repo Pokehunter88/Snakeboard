@@ -5,6 +5,8 @@ from time import sleep
 from pynput import keyboard
 from pynput.keyboard import Key
 
+import random
+
 client = OpenRGBClient()
 
 GRID = [
@@ -18,6 +20,7 @@ GRID = [
 
 OFF_COLOR = RGBColor(0, 0, 0)
 ON_COLOR = RGBColor(255, 0, 0)
+APPLE_COLOR = RGBColor(255, 0, 0)
 CONTROLS_COLOR = RGBColor(0, 0, 255)
 
 device = client.get_devices_by_type(DeviceType.KEYBOARD)[0]
@@ -34,6 +37,8 @@ SIZE_Y = len(GRID)
 current_x = 3
 current_y = 3
 
+apple = [0, 0]
+
 frame_colors = [OFF_COLOR] * len(device.leds)
 
 frame_colors[82] = CONTROLS_COLOR
@@ -44,7 +49,7 @@ frame_colors[0] = CONTROLS_COLOR
 
 direction = 1
 
-points = [[2, 3], [2, 3], [2, 3], [2, 3], [2, 3], [2, 3], [2, 3], [3, 3]]
+points = [[3, 3], [3, 3], [3, 3]]
 
 SPECIAL_KEYS = {
     'esc': 'key: escape',
@@ -121,13 +126,13 @@ def on_press(key):
         frame_colors[led.id] = RGBColor(0, 0, 255)
 
     global direction
-    if key == Key.up:
+    if key == Key.up and direction != 2:
         direction = 0
-    elif key == Key.down:
+    elif key == Key.down and direction != 0:
         direction = 2
-    elif key == Key.right:
+    elif key == Key.right and direction != 3:
         direction = 1
-    elif key == Key.left:
+    elif key == Key.left and direction != 1:
         direction = 3
     else:
         return
@@ -170,6 +175,10 @@ def move_head():
     points.append([current_x, current_y])
     points.pop(0)
 
+    if current_x == apple[0] and current_y == apple[1]:
+        points.insert(0, points[0])
+        make_apple()
+
 def draw(old_point):
     global current_x, current_y, points
 
@@ -183,13 +192,31 @@ def draw(old_point):
         if led_idx != -1:
             r = min(int(((255 / length) * i * 1) + 1), 255)
             g = min(int((((255 / length) * (length - i) * 1) + 1) * 0.4), 255)
-            print(str(r) + ", " + str(g))
             frame_colors[led_idx] = RGBColor(0, r, g)
     
     try:
         device.set_colors(frame_colors, fast=True)
     except OpenRGBDisconnected:
         client.connect()
+
+def make_apple():
+    global points, apple
+
+    position = None
+
+    while (position == None):
+        point = [random.randint(0, SIZE_X - 1), random.randint(0, SIZE_Y - 1)]
+
+        if not point in points and GRID[point[1]][point[0]] != -1:
+            position = point
+    
+    frame_colors[GRID[position[1]][position[0]]] = APPLE_COLOR
+
+    apple = position
+
+    print(position)
+
+make_apple()
 
 listener = keyboard.Listener(on_press=on_press, on_release=on_release, suppress=True)
 listener.start()
