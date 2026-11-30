@@ -71,10 +71,6 @@ class Game:
     SIZE_Y = len(GRID)
 
     def __init__(self):
-        device.set_color(self.OFF_COLOR)
-        self.start()
-
-    def start(self):
         self.current_x = 3
         self.current_y = 3
 
@@ -94,11 +90,14 @@ class Game:
         self.new_direction = 1
 
         self.dead = False
+        self.starting = False
 
         self.points = []
 
-        for _ in range(3):
-            self.points.append([3, 3])
+        for i in range(3):
+            self.points.append([i + 1, 3])
+        
+        self.make_apple()
 
     def get_leds_for_key(self, key):
         """Returns a list of matching OpenRGB LED objects (handles dual-LED keys)."""
@@ -202,24 +201,41 @@ class Game:
         sleep(0.5)
 
     def end_animation(self):
-        print(self.points)
-
         for point in self.points:
             self.draw_point(point, RGBColor(255, 0, 0))
         
-        try:
-            device.set_colors(self.frame_colors, fast=True)
-        except OpenRGBDisconnected:
-            client.connect()
+        self.push_colors()
+
+        if len(self.points) <= 0:
+            self.starting = True
+            sleep(0.5)
+            return
         
         if len(self.points) > 0:
             point = self.points.pop(-1)
             self.draw_point(point, self.OFF_COLOR)
 
+    def start_animation(self):
+        self.points.append([len(self.points) + 1, 3])
+
+        self.draw_point(self.points[-1], self.get_point_color(3, len(self.points)))
+
+        self.push_colors()
+
+        if len(self.points) >= 3:
+            self.__init__()
+            self.draw([0, 0])
+            sleep(1)
+
     def draw_point(self, point, color):
         led_idx = self.GRID[point[1]][point[0]]
         if led_idx != -1:
             self.frame_colors[led_idx] = color
+
+    def get_point_color(self, length, index):
+        r = min(int(((255 / length) * index * 1) + 1), 255)
+        g = min(int((((255 / length) * (length - index) * 1) + 1) * 0.4), 255)
+        return RGBColor(0, r, g)
 
     def draw(self, old_point):
         old_idx = self.GRID[old_point[1]][old_point[0]]
@@ -230,10 +246,11 @@ class Game:
         for i, point in enumerate(self.points):
             led_idx = self.GRID[point[1]][point[0]]
             if led_idx != -1:
-                r = min(int(((255 / length) * i * 1) + 1), 255)
-                g = min(int((((255 / length) * (length - i) * 1) + 1) * 0.4), 255)
-                self.frame_colors[led_idx] = RGBColor(0, r, g)
-        
+                self.frame_colors[led_idx] = self.get_point_color(length, i)
+
+        self.push_colors()
+
+    def push_colors(self):
         try:
             device.set_colors(self.frame_colors, fast=True)
         except OpenRGBDisconnected:
@@ -252,10 +269,11 @@ class Game:
 
         self.apple = position
 
-        print(position)
+        print("Apple: " + str(position))
 
 game = Game()
-game.make_apple()
+
+device.set_color(game.OFF_COLOR)
 
 listener = keyboard.Listener(on_press=game.on_press, on_release=game.on_release, suppress=True)
 listener.start()
@@ -271,7 +289,10 @@ try:
             
             sleep(0.25)
         else:
-            game.end_animation()
+            if game.starting:
+                game.start_animation()
+            else:
+                game.end_animation()
 
             sleep(0.1)
 finally:
