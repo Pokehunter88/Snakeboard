@@ -50,7 +50,9 @@ frame_colors[0] = CONTROLS_COLOR
 direction = 1
 new_direction = 1
 
-points = [[3, 3], [3, 3], [3, 3]]
+dead = False
+
+points = [[1, 3], [2, 3], [3, 3]]
 
 SPECIAL_KEYS = {
     'esc': 'key: escape',
@@ -173,12 +175,31 @@ def move_head():
     current_x = min(SIZE_X - 1, max(0, current_x))
     current_y = min(SIZE_Y - 1, max(0, current_y))
 
+    if [current_x, current_y] in points:
+        game_over()
+
     points.append([current_x, current_y])
     points.pop(0)
 
     if current_x == apple[0] and current_y == apple[1]:
         points.insert(0, points[0])
         make_apple()
+
+def game_over():
+    print("GAME OVER")
+
+    global dead
+    dead = True
+
+    for point in points:
+        led_idx = GRID[point[1]][point[0]]
+        if led_idx != -1:
+            frame_colors[led_idx] = RGBColor(255, 0, 0)
+    
+    try:
+        device.set_colors(frame_colors, fast=True)
+    except OpenRGBDisconnected:
+        client.connect()
 
 def draw(old_point):
     global current_x, current_y, points
@@ -224,12 +245,15 @@ listener.start()
 
 try:
     while listener.is_alive():
-        old_point = points[0]
-        direction = new_direction
+        if not dead:
+            old_point = points[0]
+            direction = new_direction
 
-        move_head()
+            move_head()
 
-        draw(old_point)
+            draw(old_point)
+        else:
+            game_over()
 
         sleep(0.25)
 finally:
