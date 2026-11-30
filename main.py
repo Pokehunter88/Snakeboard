@@ -95,7 +95,7 @@ class Game:
 
     def __init__(self):
         self.current_x = self.START_X + self.START_LENGTH - 1
-        self.current_y = 3
+        self.current_y = self.START_Y
 
         self.apple = [0, 0]
 
@@ -103,8 +103,6 @@ class Game:
 
         for led_id in CONTROL_LED_IDS:
             self.frame_colors[led_id] = self.CONTROLS_COLOR
-
-        self.start_frame_colors = self.frame_colors
 
         self.direction = 1
         self.new_direction = 1
@@ -156,6 +154,11 @@ class Game:
         # for led in self.get_leds_for_key(key):
         #     self.frame_colors[led.id] = RGBColor(0, 0, 255)
 
+        if key == Key.f1:
+            print("Changing To Direct Mode")
+            device.set_mode("Direct")
+            return
+
         if self.direction == self.new_direction:
             if key == Key.up and self.direction != 2:
                 self.new_direction = 0
@@ -165,8 +168,6 @@ class Game:
                 self.new_direction = 1
             elif key == Key.left and self.direction != 1:
                 self.new_direction = 3
-            else:
-                return
         else:
             if key == Key.up and self.new_direction != 2:
                 self.buffer_direction = 0
@@ -176,8 +177,6 @@ class Game:
                 self.buffer_direction = 1
             elif key == Key.left and self.new_direction != 1:
                 self.buffer_direction = 3
-            else:
-                return
             
 
     def on_release(self, key):
@@ -213,14 +212,16 @@ class Game:
         self.current_x = min(self.SIZE_X - 1, max(0, self.current_x))
         self.current_y = min(self.SIZE_Y - 1, max(0, self.current_y))
 
-        if [self.current_x, self.current_y] in self.points:
+        in_apple = self.current_x == self.apple[0] and self.current_y == self.apple[1]
+
+        if [self.current_x, self.current_y] in (self.points if in_apple else self.points[1:]):
             self.game_over()
             return False
 
         self.points.append([self.current_x, self.current_y])
         self.points.pop(0)
 
-        if self.current_x == self.apple[0] and self.current_y == self.apple[1]:
+        if in_apple:
             self.points.insert(0, self.points[0])
             self.make_apple()
 
