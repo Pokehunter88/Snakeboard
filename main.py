@@ -1,5 +1,5 @@
 from openrgb import OpenRGBClient
-from openrgb.utils import RGBColor, DeviceType, OpenRGBDisconnected
+from openrgb.utils import RGBColor, DeviceType, OpenRGBDisconnected, ZoneType
 
 from time import sleep
 from pynput import keyboard
@@ -12,6 +12,8 @@ client = OpenRGBClient()
 device = client.get_devices_by_type(DeviceType.KEYBOARD)[0]
 if device.modes[device.active_mode].name.lower() != "direct":
     device.set_mode("Direct")
+
+ZONE = next(z for z in device.zones if z.type == ZoneType.MATRIX and z.matrix_map)
 
 class Game:
     SPECIAL_KEYS = {
@@ -51,14 +53,8 @@ class Game:
         '<': ',', '>': '.', '?': '/'
     }
 
-    GRID = [
-        [-1, -1, 9, 15, 20, 25, -1, 35, 40, 45, 50, 56, 62, 67, 72, 75, 79, 84], 
-        [1, 6, 10, 16, 21, 26, 30, 36, 41, 46, 51, 57, 63, -1, 68, 76, 80, 85], 
-        [2, 11, 17, 22, 27, 31, 37, 42, 47, 52, 58, 64, 69, -1, 70, 77, 81, 86], 
-        [3, 12, 18, 23, 28, 32, 38, 43, 48, 53, 59, 65, -1, -1, 73, -1, -1, -1], 
-        [4, 13, 19, 24, 29, 33, 39, 44, 49, 54, 60, -1, -1, -1, 71, -1, -1, -1], 
-        [5, 8, 14, -1, -1, 34, -1, -1, -1, 55, -1, -1, 66, -1, 74, -1, -1, -1]
-    ]
+    GRID = [[-1 if i is None else ZONE.id + i for i in row]
+            for row in ZONE.matrix_map]
 
     DEFAULT_COLOR = RGBColor(50, 50, 50)
     OFF_COLOR = RGBColor(0, 0, 0)
@@ -70,6 +66,8 @@ class Game:
 
     SIZE_X = len(GRID[0])
     SIZE_Y = len(GRID)
+
+    INVINCIBLE = False
 
     def __init__(self):
         self.current_x = 3
@@ -208,6 +206,8 @@ class Game:
         return True
 
     def game_over(self):
+        if self.INVINCIBLE: return
+
         print("GAME OVER")
 
         self.dead = True
@@ -321,4 +321,3 @@ try:
 finally:
     listener.stop()
     device.set_color(Game.DEFAULT_COLOR)
-    device.leds[76].set_color(Game.APPLE_COLOR)
