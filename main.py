@@ -60,6 +60,7 @@ class Game:
         [5, 8, 14, -1, -1, 34, -1, -1, -1, 55, -1, -1, 66, -1, 74, -1, -1, -1]
     ]
 
+    DEFAULT_COLOR = RGBColor(50, 50, 50)
     OFF_COLOR = RGBColor(0, 0, 0)
     ON_COLOR = RGBColor(255, 0, 0)
     APPLE_COLOR = RGBColor(255, 0, 0)
@@ -319,3 +320,5 @@ try:
             sleep(0.1)
 finally:
     listener.stop()
+    device.set_color(Game.DEFAULT_COLOR)
+    device.leds[76].set_color(Game.APPLE_COLOR)
