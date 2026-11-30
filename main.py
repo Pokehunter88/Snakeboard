@@ -11,11 +11,11 @@ client = OpenRGBClient()
 
 GRID = [
     [-1, -1, 9, 15, 20, 25, -1, 35, 40, 45, 50, 56, 62, 67, 72, 75, 79, 84], 
-    [1, 6, 10, 16, 21, 26, 30, 36, 41, 46, 51, 57, 63, 68, -1, 76, 80, 85], 
-    [2, 11, 17, 22, 27, 31, 37, 42, 47, 52, 58, 64, 69, 70, -1, 77, 81, 86], 
-    [3, 12, 18, 23, 28, 32, 38, 43, 48, 53, 59, 65, -1, 73, -1, -1, -1, -1], 
-    [4, 13, 19, 24, 29, 33, 39, 44, 49, 54, 60, -1, -1, 71, -1, -1, -1, -1], 
-    [5, 8, 14, -1, -1, 34, -1, -1, -1, 55, -1, -1, 66, 74, -1, -1, -1, -1]
+    [1, 6, 10, 16, 21, 26, 30, 36, 41, 46, 51, 57, 63, -1, 68, 76, 80, 85], 
+    [2, 11, 17, 22, 27, 31, 37, 42, 47, 52, 58, 64, 69, -1, 70, 77, 81, 86], 
+    [3, 12, 18, 23, 28, 32, 38, 43, 48, 53, 59, 65, -1, -1, 73, -1, -1, -1], 
+    [4, 13, 19, 24, 29, 33, 39, 44, 49, 54, 60, -1, -1, -1, 71, -1, -1, -1], 
+    [5, 8, 14, -1, -1, 34, -1, -1, -1, 55, -1, -1, 66, -1, 74, -1, -1, -1]
 ]
 
 OFF_COLOR = RGBColor(0, 0, 0)
@@ -48,6 +48,7 @@ frame_colors[78] = CONTROLS_COLOR
 frame_colors[0] = CONTROLS_COLOR
 
 direction = 1
+new_direction = 1
 
 points = [[3, 3], [3, 3], [3, 3]]
 
@@ -125,15 +126,15 @@ def on_press(key):
     for led in get_leds_for_key(key):
         frame_colors[led.id] = RGBColor(0, 0, 255)
 
-    global direction
+    global direction, new_direction
     if key == Key.up and direction != 2:
-        direction = 0
+        new_direction = 0
     elif key == Key.down and direction != 0:
-        direction = 2
+        new_direction = 2
     elif key == Key.right and direction != 3:
-        direction = 1
+        new_direction = 1
     elif key == Key.left and direction != 1:
-        direction = 3
+        new_direction = 3
     else:
         return
 
@@ -224,14 +225,12 @@ listener.start()
 try:
     while listener.is_alive():
         old_point = points[0]
+        direction = new_direction
 
         move_head()
 
-        # device.set_color(OFF_COLOR)
         draw(old_point)
 
-        # print(str(current_x) + ", " + str(current_y))
-
-        sleep(0.175)
+        sleep(0.25)
 finally:
     listener.stop()
