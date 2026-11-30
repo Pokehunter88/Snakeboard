@@ -30,49 +30,11 @@ CONTROL_KEY_NAMES = [
 ]
 CONTROL_LED_IDS = {i for name in CONTROL_KEY_NAMES for i in find_led_ids(name)}
 
-# Matrix map ids are zone-relative; convert to device ids and drop the control keys
 GRID = [[-1 if i is None or ZONE.leds[i].id in CONTROL_LED_IDS else ZONE.leds[i].id
          for i in row]
         for row in ZONE.matrix_map]
 
 class Game:
-    SPECIAL_KEYS = {
-        'esc': 'key: escape',
-        'caps_lock': 'key: caps lock',
-        'shift': 'key: left shift',
-        'shift_l': 'key: left shift',
-        'shift_r': 'key: right shift',
-        'ctrl': 'key: left control',
-        'ctrl_l': 'key: left control',
-        'ctrl_r': 'key: right control',
-        'cmd': 'key: left windows',
-        'cmd_l': 'key: left windows',
-        'alt': 'key: left alt',
-        'alt_l': 'key: left alt',
-        'alt_r': 'key: right alt',
-        'alt_gr': 'key: right alt',
-        'menu': 'key: menu',
-        'print_screen': 'key: print screen',
-        'scroll_lock': 'key: scroll lock',
-        'pause': 'key: pause/break',
-        'page_up': 'key: page up',
-        'page_down': 'key: page down',
-        'up': 'key: up arrow',
-        'down': 'key: down arrow',
-        'left': 'key: left arrow',
-        'right': 'key: right arrow',
-        'num_lock': 'key: num lock',
-        'media_previous': 'key: media previous',
-        'media_play_pause': 'key: media play/pause',
-        'media_next': 'key: media next',
-    }
-    SHIFTED_CHARS = {
-        '~': '`', '!': '1', '@': '2', '#': '3', '$': '4', '%': '5',
-        '^': '6', '&': '7', '*': '8', '(': '9', ')': '0', '_': '-',
-        '+': '=', '{': '[', '}': ']', '|': '\\', ':': ';', '"': "'",
-        '<': ',', '>': '.', '?': '/'
-    }
-
     GRID = GRID
 
     DEFAULT_COLOR = RGBColor(50, 50, 50)
@@ -117,43 +79,8 @@ class Game:
             self.points.append([i + self.START_X, self.START_Y])
         
         self.make_apple()
-
-    def get_leds_for_key(self, key):
-        """Returns a list of matching OpenRGB LED objects (handles dual-LED keys)."""
-        base_name = None
-
-        try:
-            # Standard character keys
-            if key.char:
-                char = self.SHIFTED_CHARS.get(key.char, key.char.lower())
-                if char == '\\':
-                    base_name = 'key: \\ (ansi)'
-                else:
-                    base_name = f'key: {char}'
-        except AttributeError:
-            # Special keys
-            if key.name in self.SPECIAL_KEYS:
-                base_name = self.SPECIAL_KEYS[key.name]
-            else:
-                # Matches tab, space, enter, backspace, insert, delete, home, end, f1-f12
-                base_name = f'key: {key.name}'
-
-        if not base_name:
-            return []
-
-        # Return both the primary LED and secondary "LED 2" if the key has one
-        matched_leds = []
-        if base_name in self.LED_MAP:
-            matched_leds.append(self.LED_MAP[base_name])
-        if f"{base_name} led 2" in self.LED_MAP:
-            matched_leds.append(self.LED_MAP[f"{base_name} led 2"])
-
-        return matched_leds
-
+    
     def on_press(self, key):
-        # for led in self.get_leds_for_key(key):
-        #     self.frame_colors[led.id] = RGBColor(0, 0, 255)
-
         if key == Key.f1:
             print("Changing To Direct Mode")
             device.set_mode("Direct")
