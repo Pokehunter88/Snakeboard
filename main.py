@@ -7,10 +7,54 @@ from pynput.keyboard import Key
 
 import random
 import threading
+from configparser import ConfigParser
+
+DEFAULT_CONFIG = {
+    'game': {
+        'start_length': '3',
+        'start_x': '2',
+        'start_y': '3',
+        'invincible': 'false',
+    },
+    'keyboard': {
+        'name': '',
+    },
+    'colors': {
+        'default': '50, 50, 50',
+        'off': '0, 0, 0',
+        'apple': '255, 0, 0',
+        'controls': '255, 255, 255',
+        'death': '255, 0, 0',
+    },
+}
+
+config = ConfigParser()
+config.read_dict(DEFAULT_CONFIG)
+config.read('config.ini')
+
+with open('config.ini', 'w') as f:
+    config.write(f)
+
+def get_color(name):
+    r, g, b = (int(v) for v in config.get('colors', name).split(','))
+    return RGBColor(r, g, b)
 
 client = OpenRGBClient()
 
-device = client.get_devices_by_type(DeviceType.KEYBOARD)[0]
+keyboards = client.get_devices_by_type(DeviceType.KEYBOARD)
+keyboard_name = config.get('keyboard', 'name').strip().lower()
+
+if keyboard_name:
+    matches = [k for k in keyboards if keyboard_name in k.name.lower()]
+    if not matches:
+        print(f'No keyboard matching "{keyboard_name}" found. Available keyboards:')
+        for k in keyboards:
+            print("  " + k.name)
+        raise SystemExit(1)
+    device = matches[0]
+else:
+    device = keyboards[0]
+
 if device.modes[device.active_mode].name.lower() != "direct":
     device.set_mode("Direct")
 
@@ -38,23 +82,24 @@ GRID = [[-1 if i is None or ZONE.leds[i].id in CONTROL_LED_IDS else ZONE.leds[i]
 class Game:
     GRID = GRID
 
-    DEFAULT_COLOR = RGBColor(50, 50, 50)
-    OFF_COLOR = RGBColor(0, 0, 0)
+    DEFAULT_COLOR = get_color('default')
+    OFF_COLOR = get_color('off')
     ON_COLOR = RGBColor(255, 0, 0)
-    APPLE_COLOR = RGBColor(255, 0, 0)
-    CONTROLS_COLOR = RGBColor(255, 255, 255)
+    APPLE_COLOR = get_color('apple')
+    CONTROLS_COLOR = get_color('controls')
+    DEATH_COLOR = get_color('death')
 
     LED_MAP = LED_MAP
 
     SIZE_X = len(GRID[0])
     SIZE_Y = len(GRID)
 
-    START_X = 2
-    START_Y = 3
+    START_X = config.getint('game', 'start_x')
+    START_Y = config.getint('game', 'start_y')
 
-    START_LENGTH = 3
+    START_LENGTH = config.getint('game', 'start_length')
 
-    INVINCIBLE = False
+    INVINCIBLE = config.getboolean('game', 'invincible')
 
     lock = threading.Lock()
 
@@ -195,7 +240,7 @@ class Game:
 
     def end_animation(self):
         for point in self.points:
-            self.draw_point(point, RGBColor(255, 0, 0))
+            self.draw_point(point, self.DEATH_COLOR)
         
         self.push_colors()
 
