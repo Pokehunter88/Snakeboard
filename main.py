@@ -18,7 +18,20 @@ else:
     BASE_DIR = Path(__file__).resolve().parent
 
 CONFIG_PATH = BASE_DIR / 'config.ini'
+HIGHSCORE_PATH = BASE_DIR / 'highscore.txt'
 
+def load_high_score():
+    try:
+        return int(HIGHSCORE_PATH.read_text().strip())
+    except (OSError, ValueError):
+        return 0
+
+def save_high_score(score):
+    try:
+        HIGHSCORE_PATH.write_text(str(score))
+    except OSError as e:
+        print(f"Couldn't save high score: {e}")
+    
 DEFAULT_CONFIG = {
     'game': {
         'start_length': '3',
@@ -172,6 +185,8 @@ class Game:
 
     lock = threading.Lock()
 
+    high_score = load_high_score()
+
     def __init__(self):
         self.current_x = self.START_X + self.START_LENGTH - 1
         self.current_y = self.START_Y
@@ -207,6 +222,8 @@ class Game:
 
         self.speed_step = (self.speed - self.min_interval) / self.max_score
         self.speed += self.speed_step
+
+        self.has_highscore = False
 
         self.make_apple()
     
@@ -300,7 +317,14 @@ class Game:
 
         print("GAME OVER!")
         print("Final Score: " + str(self.score))
-        print("High Score: " + str(9999999))
+
+        if self.score > self.high_score:
+            self.high_score = self.score
+            save_high_score(self.high_score)
+            print("New High Score!")
+            self.has_highscore = True
+
+        print("High Score: " + str(self.high_score))
 
         self.dead = True
         self.draw_point(self.apple, self.OFF_COLOR)
@@ -349,7 +373,7 @@ class Game:
         for led in digits:
             if led not in NUMBER_LED_IDS:
                 continue
-            self.frame_colors[NUMBER_LED_IDS[led]] = RGBColor(0, strength, 0)
+            self.frame_colors[NUMBER_LED_IDS[led]] = RGBColor(strength if not self.has_highscore else 0, strength if self.has_highscore else int(strength * 0.5), 0)
 
         self.push_colors()
 
