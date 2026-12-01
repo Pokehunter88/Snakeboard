@@ -6,6 +6,7 @@ from pynput import keyboard
 from pynput.keyboard import Key
 
 import random
+import threading
 
 client = OpenRGBClient()
 
@@ -55,6 +56,8 @@ class Game:
 
     INVINCIBLE = False
 
+    lock = threading.Lock()
+
     def __init__(self):
         self.current_x = self.START_X + self.START_LENGTH - 1
         self.current_y = self.START_Y
@@ -86,25 +89,34 @@ class Game:
             device.set_mode("Direct")
             return
 
-        if self.direction == self.new_direction:
-            if key == Key.up and self.direction != 2:
-                self.new_direction = 0
-            elif key == Key.down and self.direction != 0:
-                self.new_direction = 2
-            elif key == Key.right and self.direction != 3:
-                self.new_direction = 1
-            elif key == Key.left and self.direction != 1:
-                self.new_direction = 3
-        else:
-            if key == Key.up and self.new_direction != 2:
-                self.buffer_direction = 0
-            elif key == Key.down and self.new_direction != 0:
-                self.buffer_direction = 2
-            elif key == Key.right and self.new_direction != 3:
-                self.buffer_direction = 1
-            elif key == Key.left and self.new_direction != 1:
-                self.buffer_direction = 3
-            
+        with self.lock:
+            if self.direction == self.new_direction:
+                if key == Key.up and self.direction != 2:
+                    self.new_direction = 0
+                elif key == Key.down and self.direction != 0:
+                    self.new_direction = 2
+                elif key == Key.right and self.direction != 3:
+                    self.new_direction = 1
+                elif key == Key.left and self.direction != 1:
+                    self.new_direction = 3
+            else:
+                if key == Key.up and self.new_direction != 2:
+                    self.buffer_direction = 0
+                elif key == Key.down and self.new_direction != 0:
+                    self.buffer_direction = 2
+                elif key == Key.right and self.new_direction != 3:
+                    self.buffer_direction = 1
+                elif key == Key.left and self.new_direction != 1:
+                    self.buffer_direction = 3
+
+    def apply_direction(self):
+        with self.lock:
+            if self.direction == self.new_direction and self.buffer_direction != -1:
+                self.direction = self.buffer_direction
+                self.new_direction = self.buffer_direction
+                self.buffer_direction = -1
+            else:
+                self.direction = self.new_direction
 
     def on_release(self, key):
         if key == keyboard.Key.esc:
@@ -187,7 +199,8 @@ class Game:
         self.push_colors()
 
         if len(self.points) >= self.START_LENGTH:
-            self.__init__()
+            with self.lock:
+                self.__init__()
             self.draw([0, 0])
             sleep(1)
 
@@ -254,12 +267,7 @@ try:
         if not game.dead:
             old_point = game.points[0]
 
-            if game.direction == game.new_direction and game.buffer_direction != -1:
-                game.direction = game.buffer_direction
-                game.new_direction = game.buffer_direction
-                game.buffer_direction = -1
-            else:
-                game.direction = game.new_direction
+            game.apply_direction()
 
             if game.move_head():
                 game.draw(old_point)
