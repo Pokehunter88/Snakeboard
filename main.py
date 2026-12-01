@@ -54,7 +54,7 @@ class Game:
 
     START_LENGTH = 3
 
-    INVINCIBLE = True
+    INVINCIBLE = False
 
     lock = threading.Lock()
 
@@ -82,14 +82,16 @@ class Game:
             self.points.append([i + self.START_X, self.START_Y])
 
         self.speed = 0.25
-        
         self.max_speed = 0.1
 
-        free = [[x, y] for y in range(self.SIZE_Y) for x in range(self.SIZE_X)
-                if self.GRID[y][x] != -1 and [x, y] not in self.points]
+        self.max_score = len(self.get_free())
+        self.score = 0
 
-        self.speed_step = (self.speed - self.max_speed) / len(free)
+        print("-------- GAME START --------")
+        # print("Max Score: " + str(self.max_score))
+        print("Score: " + str(self.score), end="\r", flush=True)
 
+        self.speed_step = (self.speed - self.max_speed) / self.max_score
         self.speed += self.speed_step
 
         self.make_apple()
@@ -174,13 +176,17 @@ class Game:
         if in_apple:
             self.points.insert(0, self.points[0])
             self.make_apple()
+            self.score += 1
+            print("Score: " + str(self.score), end="\r", flush=True)
 
         return True
 
     def game_over(self):
         if self.INVINCIBLE: return
 
-        print("GAME OVER")
+        print("GAME OVER!")
+        print("Final Score: " + str(self.score))
+        print("High Score: " + str(9999999))
 
         self.dead = True
         self.draw_point(self.apple, self.OFF_COLOR)
@@ -246,9 +252,12 @@ class Game:
         except OpenRGBDisconnected:
             client.connect()
 
-    def make_apple(self):
-        free = [[x, y] for y in range(self.SIZE_Y) for x in range(self.SIZE_X)
+    def get_free(self):
+        return [[x, y] for y in range(self.SIZE_Y) for x in range(self.SIZE_X)
                 if self.GRID[y][x] != -1 and [x, y] not in self.points]
+
+    def make_apple(self):
+        free = self.get_free()
 
         if not free:
             self.win()
@@ -258,8 +267,6 @@ class Game:
         self.draw_point(self.apple, self.APPLE_COLOR)
 
         self.speed -= self.speed_step
-
-        print("Apple: " + str(self.apple))
 
     def win(self):
         print("You Win!")
