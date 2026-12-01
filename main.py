@@ -25,6 +25,9 @@ DEFAULT_CONFIG = {
         'start_x': '2',
         'start_y': '3',
         'invincible': 'false',
+        'speed_multiplier': '1',
+        'start_interval': '0.25',
+        'min_interval': '0.1',
     },
     'keyboard': {
         'name': '',
@@ -124,6 +127,11 @@ class Game:
 
     INVINCIBLE = config.getboolean('game', 'invincible')
 
+    SPEED_MULTIPLIER = config.getfloat('game', 'speed_multiplier')
+
+    START_INTERVAL = config.getfloat('game', 'start_interval')
+    MIN_INTERVAL = config.getfloat('game', 'min_interval')
+
     lock = threading.Lock()
 
     def __init__(self):
@@ -149,8 +157,8 @@ class Game:
         for i in range(self.START_LENGTH):
             self.points.append([i + self.START_X, self.START_Y])
 
-        self.speed = 0.25
-        self.max_speed = 0.1
+        self.speed = self.START_INTERVAL / self.SPEED_MULTIPLIER
+        self.min_interval = self.MIN_INTERVAL / self.SPEED_MULTIPLIER
 
         self.max_score = len(self.get_free())
         self.score = 0
@@ -159,7 +167,7 @@ class Game:
         # print("Max Score: " + str(self.max_score))
         print("Score: " + str(self.score), end="\r", flush=True)
 
-        self.speed_step = (self.speed - self.max_speed) / self.max_score
+        self.speed_step = (self.speed - self.min_interval) / self.max_score
         self.speed += self.speed_step
 
         self.make_apple()
