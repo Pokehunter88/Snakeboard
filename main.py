@@ -6,8 +6,17 @@ from pynput import keyboard
 from pynput.keyboard import Key
 
 import random
+import sys
 import threading
 from configparser import ConfigParser
+from pathlib import Path
+
+if getattr(sys, 'frozen', False):
+    BASE_DIR = Path(sys.executable).resolve().parent
+else:
+    BASE_DIR = Path(__file__).resolve().parent
+
+CONFIG_PATH = BASE_DIR / 'config.ini'
 
 DEFAULT_CONFIG = {
     'game': {
@@ -30,10 +39,13 @@ DEFAULT_CONFIG = {
 
 config = ConfigParser()
 config.read_dict(DEFAULT_CONFIG)
-config.read('config.ini')
+config.read(CONFIG_PATH)
 
-with open('config.ini', 'w') as f:
-    config.write(f)
+try:
+    with open(CONFIG_PATH, 'w') as f:
+        config.write(f)
+except OSError as e:
+    print(f"Couldn't save {CONFIG_PATH}: {e}")
 
 def get_color(name):
     r, g, b = (int(v) for v in config.get('colors', name).split(','))
