@@ -6,6 +6,7 @@ from pynput import keyboard
 from pynput.keyboard import Key
 
 import random
+import re
 import sys
 import threading
 from configparser import ConfigParser
@@ -72,20 +73,32 @@ if device.modes[device.active_mode].name.lower() != "direct":
 
 ZONE = next(z for z in device.zones if z.type == ZoneType.MATRIX and z.matrix_map)
 
-LED_MAP = {led.name.lower(): led for led in device.leds}
+def normalize_key_name(name):
+    name = name.lower()
+    name = re.sub(r'^key\s*:\s*', '', name)
+    name = re.sub(r'\s*led\s*\d+$', '', name)
+    return re.sub(r'[^a-z0-9]', '', name)
 
-def find_led_ids(name):
-    """Returns the device LED ids for a key name, including a secondary "LED 2" if present."""
-    return [LED_MAP[n].id for n in (name, f"{name} led 2") if n in LED_MAP]
+CONTROL_KEY_ALIASES = {
+    'escape': {'escape', 'esc'},
+    'up arrow': {'uparrow', 'arrowup', 'up'},
+    'down arrow': {'downarrow', 'arrowdown', 'down'},
+    'left arrow': {'leftarrow', 'arrowleft', 'left'},
+    'right arrow': {'rightarrow', 'arrowright', 'right'},
+}
 
-CONTROL_KEY_NAMES = [
-    'key: escape',
-    'key: up arrow',
-    'key: down arrow',
-    'key: left arrow',
-    'key: right arrow',
-]
-CONTROL_LED_IDS = {i for name in CONTROL_KEY_NAMES for i in find_led_ids(name)}
+CONTROL_LED_IDS = set()
+missing_controls = []
+
+for control, aliases in CONTROL_KEY_ALIASES.items():
+    ids = {led.id for led in device.leds if normalize_key_name(led.name) in aliases}
+    if ids:
+        CONTROL_LED_IDS |= ids
+    else:
+        missing_controls.append(control)
+
+if missing_controls:
+    print("Couldn't find LEDs for: " + ", ".join(missing_controls) + " (they won't be lit, but the game still works)")
 
 GRID = [[-1 if i is None or ZONE.leds[i].id in CONTROL_LED_IDS else ZONE.leds[i].id
          for i in row]
@@ -100,8 +113,6 @@ class Game:
     APPLE_COLOR = get_color('apple')
     CONTROLS_COLOR = get_color('controls')
     DEATH_COLOR = get_color('death')
-
-    LED_MAP = LED_MAP
 
     SIZE_X = len(GRID[0])
     SIZE_Y = len(GRID)
