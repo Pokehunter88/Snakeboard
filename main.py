@@ -60,6 +60,8 @@ client = OpenRGBClient()
 keyboards = client.get_devices_by_type(DeviceType.KEYBOARD)
 keyboard_name = config.get('keyboard', 'name').strip().lower()
 
+device = None
+
 if keyboard_name:
     matches = [k for k in keyboards if keyboard_name in k.name.lower()]
     if not matches:
@@ -69,7 +71,11 @@ if keyboard_name:
         raise SystemExit(1)
     device = matches[0]
 else:
-    device = keyboards[0]
+    try:
+        device = keyboards[0]
+    except IndexError:
+        print("No keyboard found. Please make sure an OpenRGB compatible keyboard is connected. You may need to rescan for devices in OpenRGB.")
+        raise SystemExit(0)
 
 if device.modes[device.active_mode].name.lower() != "direct":
     device.set_mode("Direct")
