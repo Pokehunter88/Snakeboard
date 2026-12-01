@@ -54,7 +54,7 @@ class Game:
 
     START_LENGTH = 3
 
-    INVINCIBLE = False
+    INVINCIBLE = True
 
     lock = threading.Lock()
 
@@ -80,7 +80,18 @@ class Game:
 
         for i in range(self.START_LENGTH):
             self.points.append([i + self.START_X, self.START_Y])
+
+        self.speed = 0.25
         
+        self.max_speed = 0.1
+
+        free = [[x, y] for y in range(self.SIZE_Y) for x in range(self.SIZE_X)
+                if self.GRID[y][x] != -1 and [x, y] not in self.points]
+
+        self.speed_step = (self.speed - self.max_speed) / len(free)
+
+        self.speed += self.speed_step
+
         self.make_apple()
     
     def on_press(self, key):
@@ -236,19 +247,22 @@ class Game:
             client.connect()
 
     def make_apple(self):
-        position = None
+        free = [[x, y] for y in range(self.SIZE_Y) for x in range(self.SIZE_X)
+                if self.GRID[y][x] != -1 and [x, y] not in self.points]
 
-        while position is None:
-            point = [random.randint(0, self.SIZE_X - 1), random.randint(0, self.SIZE_Y - 1)]
+        if not free:
+            self.win()
+            return
 
-            if point not in self.points and self.GRID[point[1]][point[0]] != -1:
-                position = point
-
-        self.apple = position
-
+        self.apple = random.choice(free)
         self.draw_point(self.apple, self.APPLE_COLOR)
 
-        print("Apple: " + str(position))
+        self.speed -= self.speed_step
+
+        print("Apple: " + str(self.apple))
+
+    def win(self):
+        print("You Win!")
 
 game = Game()
 
@@ -272,7 +286,7 @@ try:
             if game.move_head():
                 game.draw(old_point)
             
-            sleep(0.25)
+            sleep(game.speed)
         else:
             if game.starting:
                 game.start_animation()
