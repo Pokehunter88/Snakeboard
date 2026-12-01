@@ -109,6 +109,39 @@ for control, aliases in CONTROL_KEY_ALIASES.items():
 if missing_controls:
     print("Couldn't find LEDs for: " + ", ".join(missing_controls) + " (they won't be lit, but the game still works)")
 
+NUMBER_KEY_ALIASES = {
+    '0a': {'0'},
+    '1a': {'1'},
+    '2a': {'2'},
+    '3a': {'3'},
+    '4a': {'4'},
+    '5a': {'5'},
+    '6a': {'6'},
+    '7a': {'7'},
+    '8a': {'8'},
+    '9a': {'9'},
+
+    '1b': {'f1'},
+    '2b': {'f2'},
+    '3b': {'f3'},
+    '4b': {'f4'},
+    '5b': {'f5'},
+    '6b': {'f6'},
+    '7b': {'f7'},
+    '8b': {'f8'},
+    '9b': {'f9'},
+    '10b': {'f10'},
+    '11b': {'f11'},
+    '12b': {'f12'},
+}
+
+NUMBER_LED_IDS = {}
+
+for control, aliases in NUMBER_KEY_ALIASES.items():
+    for led in device.leds:
+        if normalize_key_name(led.name) in aliases and control not in NUMBER_LED_IDS:
+            NUMBER_LED_IDS[control] = led.id
+
 GRID = [[-1 if i is None or ZONE.leds[i].id in CONTROL_LED_IDS else ZONE.leds[i].id
          for i in row]
         for row in ZONE.matrix_map]
@@ -118,7 +151,6 @@ class Game:
 
     DEFAULT_COLOR = get_color('default')
     OFF_COLOR = get_color('off')
-    ON_COLOR = RGBColor(255, 0, 0)
     APPLE_COLOR = get_color('apple')
     CONTROLS_COLOR = get_color('controls')
     DEATH_COLOR = get_color('death')
@@ -283,12 +315,43 @@ class Game:
 
         if len(self.points) <= 0:
             self.starting = True
-            sleep(0.5)
+            self.show_number(self.score)
             return
         
         if len(self.points) > 0:
             point = self.points.pop(-1)
             self.draw_point(point, self.OFF_COLOR)
+    
+    def show_number(self, number):
+        digits = list(str(number))
+
+        leds = []
+
+        if number < 10:
+            leds.append(digits[0] + 'a')
+        elif number < 100:
+            leds.append(digits[0] + 'b')
+            leds.append(digits[1] + 'a')
+        elif number < 130:
+            new_number = digits[0] + digits[1]
+            leds.append(new_number + 'b')
+            leds.append(digits[2] + 'a')
+
+        for _ in range(6):
+            self.show_digits(leds, 255)
+            sleep(0.25)
+            self.show_digits(leds, 150)
+            sleep(0.25)
+
+        self.show_digits(leds, 0)
+
+    def show_digits(self, digits, strength):
+        for led in digits:
+            if led not in NUMBER_LED_IDS:
+                continue
+            self.frame_colors[NUMBER_LED_IDS[led]] = RGBColor(0, strength, 0)
+
+        self.push_colors()
 
     def start_animation(self):
         self.points.append([len(self.points) + self.START_X, self.START_Y])
