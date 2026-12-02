@@ -93,10 +93,13 @@ else:
         print("No keyboard found. Please make sure an OpenRGB compatible keyboard is connected. You may need to rescan for devices in OpenRGB.")
         raise SystemExit(0)
 
+ZONE = next((z for z in device.zones if z.type == ZoneType.MATRIX and z.matrix_map), None)
+if ZONE is None:
+    print(f'"{device.name}" has no per-key matrix layout in OpenRGB, so Snake can\'t be played on it.')
+    raise SystemExit(1)
+
 if device.modes[device.active_mode].name.lower() != "direct":
     device.set_mode("Direct")
-
-ZONE = next(z for z in device.zones if z.type == ZoneType.MATRIX and z.matrix_map)
 
 def normalize_key_name(name):
     name = name.lower()
