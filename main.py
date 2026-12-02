@@ -1,18 +1,17 @@
-from openrgb import OpenRGBClient
-from openrgb.utils import RGBColor, DeviceType, OpenRGBDisconnected, ZoneType, ModeColors
-
-from time import sleep
-from pynput import keyboard
-from pynput.keyboard import Key
-
+import os
 import random
 import re
 import sys
 import threading
+import atexit
+from time import sleep
 from configparser import ConfigParser
 from pathlib import Path
 
-import os
+from openrgb import OpenRGBClient
+from openrgb.utils import RGBColor, DeviceType, OpenRGBDisconnected, ZoneType
+from pynput import keyboard
+from pynput.keyboard import Key
 
 if getattr(sys, 'frozen', False):
     BASE_DIR = Path(sys.executable).resolve().parent
@@ -109,10 +108,36 @@ Controls: Arrows to move, Esc to quit, P to pause, Ctrl+Shift+Q to force quit.""
 ORIGINAL_MODE = device.modes[device.active_mode]
 ORIGINAL_COLORS = list(device.colors)
 
+device_lock = threading.Lock()
+lighting_restored = False
+
 def restore_lighting():
-    device.set_colors(ORIGINAL_COLORS)
-    if ORIGINAL_MODE.name.lower() != "direct":
-        device.set_mode(ORIGINAL_MODE)
+    global lighting_restored
+    with device_lock:
+        if lighting_restored:
+            return
+        lighting_restored = True
+        device.set_colors(ORIGINAL_COLORS)
+        if ORIGINAL_MODE.name.lower() != "direct":
+            device.set_mode(ORIGINAL_MODE)
+
+if sys.platform == 'win32':
+    import ctypes
+    from ctypes import wintypes
+
+    _HANDLED_CONSOLE_EVENTS = {0, 1, 2, 5, 6}
+
+    @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.DWORD)
+    def _console_ctrl_handler(event):
+        if event not in _HANDLED_CONSOLE_EVENTS:
+            return False
+        try:
+            restore_lighting()
+        except Exception:
+            pass
+        os._exit(0)
+
+    ctypes.windll.kernel32.SetConsoleCtrlHandler(_console_ctrl_handler, True)
 
 if ORIGINAL_MODE.name.lower() != "direct":
     print("Switching to direct mode...")
@@ -491,10 +516,13 @@ class Game:
         self.push_colors()
 
     def push_colors(self):
-        try:
-            device.set_colors(self.frame_colors, fast=True)
-        except OpenRGBDisconnected:
-            client.connect()
+        with device_lock:
+            if lighting_restored:
+                return
+            try:
+                device.set_colors(self.frame_colors, fast=True)
+            except OpenRGBDisconnected:
+                client.connect()
 
     def get_free(self):
         return [[x, y] for y in range(self.SIZE_Y) for x in range(self.SIZE_X)
