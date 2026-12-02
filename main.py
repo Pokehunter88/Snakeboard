@@ -98,6 +98,14 @@ if ZONE is None:
     print(f'"{device.name}" has no per-key matrix layout in OpenRGB, so Snake can\'t be played on it.')
     raise SystemExit(1)
 
+print("""
+  ▄█████ ▄▄  ▄▄  ▄▄▄  ▄▄ ▄▄ ▄▄▄▄▄ ▄▄▄▄   ▄▄▄   ▄▄▄  ▄▄▄▄  ▄▄▄▄  
+  ▀▀▀▄▄▄ ███▄██ ██▀██ ██▄█▀ ██▄▄  ██▄██ ██▀██ ██▀██ ██▄█▄ ██▀██ 
+  █████▀ ██ ▀██ ██▀██ ██ ██ ██▄▄▄ ██▄█▀ ▀███▀ ██▀██ ██ ██ ████▀ 
+
+
+Controls: Arrows to move, Esc to quit, P to pause, Ctrl+Shift+Q to force quit.""")
+
 ORIGINAL_MODE = device.modes[device.active_mode]
 ORIGINAL_COLORS = list(device.colors)
 
