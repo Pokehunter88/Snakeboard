@@ -12,6 +12,8 @@ import threading
 from configparser import ConfigParser
 from pathlib import Path
 
+import os
+
 if getattr(sys, 'frozen', False):
     BASE_DIR = Path(sys.executable).resolve().parent
 else:
@@ -44,6 +46,7 @@ DEFAULT_CONFIG = {
     },
     'keyboard': {
         'name': '',
+        'keyboard_suppression': 'false',
     },
     'colors': {
         'default': '50, 50, 50',
@@ -225,7 +228,7 @@ class Game:
         self.max_score = len(self.get_free())
         self.score = 0
 
-        print("-------- GAME START --------")
+        print("\n-------- GAME START --------\n")
         # print("Max Score: " + str(self.max_score))
         print("Score: " + str(self.score), end="\r", flush=True)
 
@@ -237,6 +240,8 @@ class Game:
         self.make_apple()
     
     def on_press(self, key):
+        EMERGENCY_HOTKEY.press(listener.canonical(key))
+
         if key == Key.f1:
             print("Changing To Direct Mode")
             device.set_mode("Direct")
@@ -272,6 +277,7 @@ class Game:
                 self.direction = self.new_direction
 
     def on_release(self, key):
+        EMERGENCY_HOTKEY.release(listener.canonical(key))
         if key == keyboard.Key.esc:
             return False
 
@@ -478,13 +484,21 @@ class Game:
         self.dead = True
         self.points = []
         self.starting = True
-        
 
 game = Game()
 
+def emergency_exit():
+    print("\nEmergency exit!")
+    t = threading.Thread(target=lambda: device.set_color(Game.DEFAULT_COLOR), daemon=True)
+    t.start()
+    t.join(1)
+    os._exit(1)
+
+EMERGENCY_HOTKEY = keyboard.HotKey(keyboard.HotKey.parse('<ctrl>+<shift>+q'), emergency_exit)
+
 device.set_color(game.OFF_COLOR)
 
-listener = keyboard.Listener(on_press=game.on_press, on_release=game.on_release, suppress=True)
+listener = keyboard.Listener(on_press=game.on_press, on_release=game.on_release, suppress=config.getboolean('keyboard', 'keyboard_suppression'))
 listener.start()
 
 if game.move_head():
