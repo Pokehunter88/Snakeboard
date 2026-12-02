@@ -1,5 +1,5 @@
 from openrgb import OpenRGBClient
-from openrgb.utils import RGBColor, DeviceType, OpenRGBDisconnected, ZoneType
+from openrgb.utils import RGBColor, DeviceType, OpenRGBDisconnected, ZoneType, ModeColors
 
 from time import sleep
 from pynput import keyboard
@@ -98,7 +98,16 @@ if ZONE is None:
     print(f'"{device.name}" has no per-key matrix layout in OpenRGB, so Snake can\'t be played on it.')
     raise SystemExit(1)
 
-if device.modes[device.active_mode].name.lower() != "direct":
+ORIGINAL_MODE = device.modes[device.active_mode]
+ORIGINAL_COLORS = list(device.colors)
+
+def restore_lighting():
+    device.set_colors(ORIGINAL_COLORS)
+    if ORIGINAL_MODE.name.lower() != "direct":
+        device.set_mode(ORIGINAL_MODE)
+
+if ORIGINAL_MODE.name.lower() != "direct":
+    print("Switching to direct mode...")
     device.set_mode("Direct")
 
 def normalize_key_name(name):
@@ -530,18 +539,18 @@ class Game:
         self.points = []
         self.starting = True
 
+device.set_color(Game.OFF_COLOR)
+
 game = Game()
 
 def emergency_exit():
     print("\nEmergency exit!")
-    t = threading.Thread(target=lambda: device.set_color(Game.DEFAULT_COLOR), daemon=True)
+    t = threading.Thread(target=restore_lighting, daemon=True)
     t.start()
     t.join(1)
     os._exit(1)
 
 EMERGENCY_HOTKEY = keyboard.HotKey(keyboard.HotKey.parse('<ctrl>+<shift>+q'), emergency_exit)
-
-device.set_color(game.OFF_COLOR)
 
 listener = keyboard.Listener(on_press=game.on_press, on_release=game.on_release, suppress=config.getboolean('keyboard', 'keyboard_suppression'))
 listener.start()
@@ -575,4 +584,4 @@ try:
             sleep(0.1)
 finally:
     listener.stop()
-    device.set_color(Game.DEFAULT_COLOR)
+    restore_lighting()
