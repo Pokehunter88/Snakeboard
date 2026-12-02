@@ -149,6 +149,8 @@ NUMBER_KEY_ALIASES = {
     '10b': {'f10'},
     '11b': {'f11'},
     '12b': {'f12'},
+
+    'p' : {'p'}
 }
 
 NUMBER_LED_IDS = {}
@@ -230,12 +232,18 @@ class Game:
 
         print("\n-------- GAME START --------\n")
         # print("Max Score: " + str(self.max_score))
-        print("Score: " + str(self.score), end="\r", flush=True)
+        print("\r\x1b[2KScore: " + str(self.score), end="", flush=True)
 
         self.speed_step = (self.speed - self.min_interval) / self.max_score
         self.speed += self.speed_step
 
         self.has_highscore = False
+
+        self.paused = False
+
+        self.won = False
+
+        self.previous_p_color = None
 
         self.make_apple()
     
@@ -243,8 +251,39 @@ class Game:
         EMERGENCY_HOTKEY.press(listener.canonical(key))
 
         if key == Key.f1:
-            print("Changing To Direct Mode")
+            print("Changing To Direct Mode...")
             device.set_mode("Direct")
+            return
+        
+        try:
+            if key.char == 'p' and not self.dead and not self.starting and not self.won:
+                self.paused = not self.paused
+                if self.paused:
+                    print("\r\x1b[2KGame Paused Press P To Continue.", end="", flush=True)
+                    for led_id in CONTROL_LED_IDS:
+                        self.frame_colors[led_id] = RGBColor(255, 0, 0)
+
+                    if 'p' in NUMBER_LED_IDS:
+                        p_led = NUMBER_LED_IDS['p']
+                        self.previous_p_color = self.frame_colors[p_led]
+
+                        self.frame_colors[p_led] = self.CONTROLS_COLOR
+                    
+                    self.push_colors()
+                else:
+                    print("\r\x1b[2KScore: " + str(self.score), end="", flush=True)
+                    for led_id in CONTROL_LED_IDS:
+                        self.frame_colors[led_id] = self.CONTROLS_COLOR
+                    
+                    if 'p' in NUMBER_LED_IDS and self.previous_p_color != None:
+                        self.frame_colors[NUMBER_LED_IDS['p']] = self.previous_p_color
+                    
+                    self.push_colors()
+                return
+        except AttributeError:
+            pass
+
+        if self.paused:
             return
 
         with self.lock:
@@ -323,14 +362,15 @@ class Game:
             self.points.insert(0, self.points[0])
             self.make_apple()
             self.score += 1
-            print("Score: " + str(self.score), end="\r", flush=True)
+            if self.dead is False:
+                print("\r\x1b[2KScore: " + str(self.score), end="", flush=True)
 
         return True
 
     def game_over(self):
         if self.INVINCIBLE: return
 
-        print("GAME OVER!")
+        print("\r\x1b[2KGAME OVER!")
         print("Final Score: " + str(self.score))
 
         if self.score > self.high_score:
@@ -453,7 +493,9 @@ class Game:
         self.speed -= self.speed_step
 
     def win(self):
-        print("Congratulations You Win!")
+        self.won = True
+
+        print("\r\x1b[2KCongratulations You Win!")
         print("Final Score: " + str(self.score))
 
         if self.score > self.high_score:
@@ -509,6 +551,10 @@ sleep(0.5)
 try:
     while listener.is_alive():
         if not game.dead:
+            if game.paused:
+                sleep(0.1)
+                continue
+
             old_point = game.points[0]
 
             game.apply_direction()
