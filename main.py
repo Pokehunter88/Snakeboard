@@ -168,13 +168,13 @@ class Game:
     CONTROLS_COLOR = get_color('controls')
     DEATH_COLOR = get_color('death')
 
+    START_LENGTH = config.getint('game', 'start_length')
+
     SIZE_X = len(GRID[0])
     SIZE_Y = len(GRID)
 
-    START_X = config.getint('game', 'start_x')
-    START_Y = config.getint('game', 'start_y')
-
-    START_LENGTH = config.getint('game', 'start_length')
+    START_X = min(config.getint('game', 'start_x'), SIZE_X - START_LENGTH)
+    START_Y = max(min(config.getint('game', 'start_y'), SIZE_Y - 1), 0)
 
     INVINCIBLE = config.getboolean('game', 'invincible')
 
@@ -188,6 +188,15 @@ class Game:
     high_score = load_high_score()
 
     def __init__(self):
+        min_x = 0
+
+        for i, led in enumerate(GRID[0]):
+            if led != -1:
+                min_x = i
+                break
+
+        Game.START_X = max(self.START_X, min_x)
+        
         self.current_x = self.START_X + self.START_LENGTH - 1
         self.current_y = self.START_Y
 
@@ -428,7 +437,7 @@ class Game:
     def make_apple(self):
         free = self.get_free()
 
-        if not free:
+        if not free or len(free) == 0:
             self.win()
             return
 
@@ -438,7 +447,38 @@ class Game:
         self.speed -= self.speed_step
 
     def win(self):
-        print("You Win!")
+        print("Congratulations You Win!")
+        print("Final Score: " + str(self.score))
+
+        if self.score > self.high_score:
+            self.high_score = self.score
+            save_high_score(self.high_score)
+            print("New High Score!")
+            self.has_highscore = True
+
+        print("High Score: " + str(self.high_score))
+
+        for _ in range(8):
+            for i, _ in enumerate(self.frame_colors):
+                self.frame_colors[i] = RGBColor(0, 255, 0)
+            self.push_colors()
+            sleep(0.25)
+            for i, _ in enumerate(self.frame_colors):
+                self.frame_colors[i] = RGBColor(0, 150, 0)
+            self.push_colors()
+            sleep(0.25)
+        
+        for i, _ in enumerate(self.frame_colors):
+            self.frame_colors[i] = RGBColor(0, 0, 0)
+        for led_id in CONTROL_LED_IDS:
+            self.frame_colors[led_id] = self.CONTROLS_COLOR
+        self.push_colors()
+        sleep(0.25)
+
+        self.dead = True
+        self.points = []
+        self.starting = True
+        
 
 game = Game()
 
