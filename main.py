@@ -3,7 +3,6 @@ import random
 import re
 import sys
 import threading
-import atexit
 from time import sleep
 from configparser import ConfigParser
 from pathlib import Path
