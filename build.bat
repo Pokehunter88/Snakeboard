@@ -1,0 +1,1 @@
+venv\Scripts\python -m PyInstaller --onefile --name Snakeboard --icon icon.ico --hidden-import pynput.keyboard._win32 --hidden-import pynput.mouse._win32 main.py
