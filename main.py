@@ -40,17 +40,17 @@ DEFAULT_CONFIG = {
         'invincible': 'false',
         'speed_multiplier': '1',
         'start_interval': '0.25',
-        'min_interval': '0.1',
+        'min_interval': '0.15',
     },
     'keyboard': {
         'name': '',
         'keyboard_suppression': 'false',
     },
     'colors': {
-        'default': '50, 50, 50',
         'off': '0, 0, 0',
         'apple': '255, 0, 0',
         'controls': '255, 255, 255',
+        'pause': '255, 0, 0',
         'death': '255, 0, 0',
     },
 }
@@ -89,7 +89,7 @@ else:
         device = keyboards[0]
     except IndexError:
         print("No keyboard found. Please make sure an OpenRGB compatible keyboard is connected. You may need to rescan for devices in OpenRGB.")
-        raise SystemExit(0)
+        raise SystemExit(1)
 
 ZONE = next((z for z in device.zones if z.type == ZoneType.MATRIX and z.matrix_map), None)
 if ZONE is None:
@@ -211,10 +211,10 @@ GRID = [[-1 if i is None or ZONE.leds[i].id in CONTROL_LED_IDS else ZONE.leds[i]
 class Game:
     GRID = GRID
 
-    DEFAULT_COLOR = get_color('default')
     OFF_COLOR = get_color('off')
     APPLE_COLOR = get_color('apple')
     CONTROLS_COLOR = get_color('controls')
+    PAUSE_COLOR = get_color('pause')
     DEATH_COLOR = get_color('death')
 
     START_LENGTH = config.getint('game', 'start_length')
@@ -239,7 +239,7 @@ class Game:
     def __init__(self):
         min_x = 0
 
-        for i, led in enumerate(GRID[0]):
+        for i, led in enumerate(GRID[self.START_Y]):
             if led != -1:
                 min_x = i
                 break
@@ -289,6 +289,8 @@ class Game:
 
         self.previous_p_color = None
 
+        self.quitting = False
+
         self.make_apple()
     
     def on_press(self, key):
@@ -296,8 +298,9 @@ class Game:
 
         if key == Key.f1 and not self.dead and not self.starting and not self.won:
             print("\r\x1b[2KChanging To Direct Mode...", end="", flush=True)
-            device.set_mode("Direct")
-            device.set_color(Game.OFF_COLOR)
+            with device_lock:
+                device.set_mode("Direct")
+                device.set_color(Game.OFF_COLOR)
             print("\r\x1b[2KScore: " + str(self.score), end="", flush=True)
             return
         
@@ -307,7 +310,7 @@ class Game:
                 if self.paused:
                     print("\r\x1b[2KGame Paused Press P To Continue.", end="", flush=True)
                     for led_id in CONTROL_LED_IDS:
-                        self.frame_colors[led_id] = RGBColor(255, 0, 0)
+                        self.frame_colors[led_id] = self.PAUSE_COLOR
 
                     if 'p' in NUMBER_LED_IDS:
                         p_led = NUMBER_LED_IDS['p']
@@ -364,6 +367,7 @@ class Game:
     def on_release(self, key):
         EMERGENCY_HOTKEY.release(listener.canonical(key))
         if key == keyboard.Key.esc:
+            self.quitting = True
             return False
 
     def move_head(self):
@@ -397,7 +401,7 @@ class Game:
 
         in_apple = self.current_x == self.apple[0] and self.current_y == self.apple[1]
 
-        if [self.current_x, self.current_y] in (self.points if in_apple else self.points[1:]):
+        if [self.current_x, self.current_y] in (self.points if in_apple else self.points[1:]) and not self.INVINCIBLE:
             self.game_over()
             return False
 
@@ -406,16 +410,14 @@ class Game:
 
         if in_apple:
             self.points.insert(0, self.points[0])
-            self.make_apple()
             self.score += 1
+            self.make_apple()
             if self.dead is False:
                 print("\r\x1b[2KScore: " + str(self.score), end="", flush=True)
 
         return True
 
     def game_over(self):
-        if self.INVINCIBLE: return
-
         print("\r\x1b[2KGAME OVER!")
         print("Final Score: " + str(self.score))
 
@@ -463,6 +465,8 @@ class Game:
             leds.append(digits[2] + 'a')
 
         for _ in range(6):
+            if self.quitting:
+                return
             self.show_digits(leds, 255)
             sleep(0.25)
             self.show_digits(leds, 150)
@@ -474,7 +478,10 @@ class Game:
         for led in digits:
             if led not in NUMBER_LED_IDS:
                 continue
-            self.frame_colors[NUMBER_LED_IDS[led]] = RGBColor(strength if not self.has_highscore else 0, strength if self.has_highscore else int(strength * 0.5), 0)
+            if strength == 0:
+                self.frame_colors[NUMBER_LED_IDS[led]] = self.OFF_COLOR
+            else:
+                self.frame_colors[NUMBER_LED_IDS[led]] = RGBColor(strength if not self.has_highscore else 0, strength if self.has_highscore else int(strength * 0.5), 0)
 
         self.push_colors()
 
@@ -598,11 +605,16 @@ if game.move_head():
 sleep(0.5)
 
 try:
+    last_paused = False
+
     while listener.is_alive():
         if not game.dead:
             if game.paused:
                 sleep(0.1)
                 continue
+
+            if last_paused:
+                sleep(0.25)
 
             old_point = game.points[0]
 
@@ -619,6 +631,8 @@ try:
                 game.end_animation()
 
             sleep(0.1)
+        
+        last_paused = game.paused
 finally:
     listener.stop()
     restore_lighting()
