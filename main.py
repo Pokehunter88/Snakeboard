@@ -294,9 +294,11 @@ class Game:
     def on_press(self, key):
         EMERGENCY_HOTKEY.press(listener.canonical(key))
 
-        if key == Key.f1:
-            print("Changing To Direct Mode...")
+        if key == Key.f1 and not self.dead and not self.starting and not self.won:
+            print("\r\x1b[2KChanging To Direct Mode...", end="", flush=True)
             device.set_mode("Direct")
+            device.set_color(Game.OFF_COLOR)
+            print("\r\x1b[2KScore: " + str(self.score), end="", flush=True)
             return
         
         try:
