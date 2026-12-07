@@ -35,8 +35,8 @@ def save_high_score(score):
 DEFAULT_CONFIG = {
     'game': {
         'start_length': '3',
-        'start_x': '2',
-        'start_y': '3',
+        'start_x': '0',
+        'start_y': '0',
         'invincible': 'false',
         'speed_multiplier': '1',
         'start_interval': '0.25',
