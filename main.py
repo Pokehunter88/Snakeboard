@@ -102,7 +102,7 @@ print("""
   █████▀ ██ ▀██ ██▀██ ██ ██ ██▄▄▄ ██▄█▀ ▀███▀ ██▀██ ██ ██ ████▀ 
 
 
-Controls: Arrows to move, Esc to quit, P to pause, Ctrl+Shift+Q to force quit.""")
+Controls: Arrows to move, Esc to quit, P to pause, Ctrl+Shift+Q to force quit, F1 to force into direct mode.""")
 
 ORIGINAL_MODE = device.modes[device.active_mode]
 ORIGINAL_COLORS = list(device.colors)
