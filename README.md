@@ -1,6 +1,4 @@
-<h1 style="display: flex; align-items: center; justify-content: center; gap: 20px;">
-  <img src="icon.ico" width="100" alt="Icon">Snakeboard
-</h1>
+## ![Snakeboard](build/banner.png "Snakeboard Banner")
 
 [![Latest Release](https://img.shields.io/github/v/release/Pokehunter88/Snakeboard?label=latest%20stable)](https://github.com/Pokehunter88/Snakeboard/releases/latest)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
