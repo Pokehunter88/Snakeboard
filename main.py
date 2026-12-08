@@ -40,7 +40,7 @@ DEFAULT_CONFIG = {
         'invincible': 'false',
         'speed_multiplier': '1',
         'start_interval': '0.25',
-        'min_interval': '0.15',
+        'end_interval': '0.15',
     },
     'keyboard': {
         'name': '',
@@ -230,7 +230,7 @@ class Game:
     SPEED_MULTIPLIER = config.getfloat('game', 'speed_multiplier')
 
     START_INTERVAL = config.getfloat('game', 'start_interval')
-    MIN_INTERVAL = config.getfloat('game', 'min_interval')
+    END_INTERVAL = config.getfloat('game', 'end_interval')
 
     lock = threading.Lock()
 
@@ -269,7 +269,7 @@ class Game:
             self.points.append([i + self.START_X, self.START_Y])
 
         self.speed = self.START_INTERVAL / self.SPEED_MULTIPLIER
-        self.min_interval = self.MIN_INTERVAL / self.SPEED_MULTIPLIER
+        self.end_interval = self.END_INTERVAL / self.SPEED_MULTIPLIER
 
         self.max_score = len(self.get_free())
         self.score = 0
@@ -278,7 +278,7 @@ class Game:
         # print("Max Score: " + str(self.max_score))
         print("\r\x1b[2KScore: " + str(self.score), end="", flush=True)
 
-        self.speed_step = (self.speed - self.min_interval) / self.max_score
+        self.speed_step = (self.speed - self.end_interval) / self.max_score
         self.speed += self.speed_step
 
         self.has_highscore = False
