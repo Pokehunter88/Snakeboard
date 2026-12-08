@@ -1,6 +1,7 @@
 __pycache__
 config.ini
 highscore.txt
+backup.json
 build/
 dist/
 *.spec

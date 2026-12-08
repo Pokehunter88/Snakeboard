@@ -3,6 +3,7 @@ import random
 import re
 import sys
 import threading
+from json import dumps, loads
 from time import sleep
 from configparser import ConfigParser
 from pathlib import Path
@@ -19,6 +20,7 @@ else:
 
 CONFIG_PATH = BASE_DIR / 'config.ini'
 HIGHSCORE_PATH = BASE_DIR / 'highscore.txt'
+BACKUP_PATH = BASE_DIR / 'backup.json'
 
 def load_high_score():
     try:
@@ -102,18 +104,85 @@ print("""
   █████▀ ██ ▀██ ██▀██ ██ ██ ██▄▄▄ ██▄█▀ ▀███▀ ██▀██ ██ ██ ████▀ 
 
 
-Controls: Arrows to move, Esc to quit, P to pause, Ctrl+Shift+Q to force quit, F1 to force into direct mode.""")
+Controls: Arrows to move, Esc to quit, P to pause, Ctrl+Shift+Q to force quit, F1 to force into direct mode. F2 to load lighting backup.""")
 
 ORIGINAL_MODE = device.modes[device.active_mode]
 ORIGINAL_COLORS = list(device.colors)
 
+def save_backup():
+    try:
+        try:
+            backup = loads((BACKUP_PATH).read_text())
+        except (OSError, ValueError):
+            backup = {"backups": [{"mode": "", "colors": []}, {"mode": "", "colors": []}]}
+        
+        colors = []
+
+        for color in ORIGINAL_COLORS:
+            colors.append([color.red, color.green, color.blue])
+
+        backup["backups"].append({"mode": ORIGINAL_MODE.name, "colors": colors})
+        if len(backup["backups"]) > 1:
+            backup["backups"].pop(0)
+
+        BACKUP_PATH.write_text(dumps(backup))
+    except OSError as e:
+        print(f"Couldn't save backup: {e}")
+    except KeyError:
+        BACKUP_PATH.write_text("")
+        save_backup()
+
+backup_loaded = False
+
+def load_backup():
+    try:
+        backup = loads((BACKUP_PATH).read_text())
+    except (OSError, ValueError):
+        print("\nNo backup found.")
+        return
+
+    try:
+        backup = backup["backups"][0]
+        
+        colors = []
+        for color in backup["colors"]:
+            colors.append(RGBColor(color[0], color[1], color[2]))
+
+        print("\nSetting mode...")
+        target_mode = next((m for m in device.modes if m.name.lower() == backup["mode"].lower()), None)
+        device.set_mode(target_mode)
+
+        device.set_color(RGBColor(0, 0, 0))
+
+        with device_lock:
+            if lighting_restored:
+                return
+            try:
+                device.set_colors(colors, fast=True)
+            except OpenRGBDisconnected:
+                client.connect()
+
+        print("Succesfully loaded backup.")
+
+        global backup_loaded
+        backup_loaded = True
+        raise SystemExit(1)
+    except KeyError:
+        print("\nFailed to load backup.")
+
 device_lock = threading.Lock()
 lighting_restored = False
 
+# save_backup()
+
+# device.set_color(RGBColor(0, 0, 0))
+
+# load_backup()
+
 def restore_lighting():
-    global lighting_restored
+    global lighting_restored, backup_loaded
     with device_lock:
-        if lighting_restored:
+        if lighting_restored or backup_loaded:
             return
         lighting_restored = True
         device.set_colors(ORIGINAL_COLORS)
@@ -296,13 +365,17 @@ class Game:
     def on_press(self, key):
         EMERGENCY_HOTKEY.press(listener.canonical(key))
 
-        if key == Key.f1 and not self.dead and not self.starting and not self.won:
-            print("\r\x1b[2KChanging To Direct Mode...", end="", flush=True)
-            with device_lock:
-                device.set_mode("Direct")
-                device.set_color(Game.OFF_COLOR)
-            print("\r\x1b[2KScore: " + str(self.score), end="", flush=True)
-            return
+        if not self.dead and not self.starting and not self.won:
+            if key == Key.f1:
+                print("\r\x1b[2KChanging To Direct Mode...", end="", flush=True)
+                with device_lock:
+                    device.set_mode("Direct")
+                    device.set_color(Game.OFF_COLOR)
+                print("\r\x1b[2KScore: " + str(self.score), end="", flush=True)
+                return
+            elif key == Key.f2:
+                load_backup()
+                return
         
         try:
             if key.char == 'p' and not self.dead and not self.starting and not self.won:
@@ -525,7 +598,7 @@ class Game:
 
     def push_colors(self):
         with device_lock:
-            if lighting_restored:
+            if lighting_restored or backup_loaded:
                 return
             try:
                 device.set_colors(self.frame_colors, fast=True)
