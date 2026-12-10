@@ -1,9 +1,11 @@
-## ![Snakeboard](banner.png "Snakeboard Banner")
+## ![Snakeboard](https://github.com/user-attachments/assets/576c5078-4709-4b5a-8951-31580c148229 "Snakeboard Banner")
 
 [![Latest Release](https://img.shields.io/github/v/release/Pokehunter88/Snakeboard?label=latest%20stable)](https://github.com/Pokehunter88/Snakeboard/releases/latest)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
 
 Play Snake using your own keyboards RGB lights. Built with Python and [OpenRGB](https://openrgb.org) using [OpenRGB-Python](https://github.com/jath03/openrgb-python)
+
+![example](https://github.com/user-attachments/assets/91c1ed92-7d2c-4e37-aff3-1914efe9fa84)
 
 # How It Works
 
