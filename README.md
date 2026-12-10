@@ -13,8 +13,8 @@ The reason I built it was because I haven't really seen anyone else try to build
 
 # Requirements
 
-* **IMPORTANT: An OpenRGB compatible keyboard with a per-key matrix layout becuase the game will not work without one.**
-* OpenRGB installed with the SDK Server started.
+* **IMPORTANT: An [OpenRGB](https://openrgb.org) compatible keyboard with a per-key matrix layout becuase the game will not work without one.**
+* [OpenRGB](https://openrgb.org) installed with the SDK Server started.
 * Windows operating system system. The game has not been tested on other operating systems, so it may not function.
 * Only required if your running from the source: Python 3.13 (may work on older versions but I have not tested it)
 
@@ -28,7 +28,7 @@ The reason I built it was because I haven't really seen anyone else try to build
 
 # How To Play
 
-Move around the keyboard and try to get the apples (red keys) to grow your snake. The more apples you get the higher your score is and the faster the snake moves. Try to fill the whole keyboard up to win!
+Move around the keyboard and try to get the apples (red keys) to grow your snake. Just don't run into yourself or you lose. The more apples you get the higher your score is and the faster the snake moves. You can see your score on the number keys at the end or in the console. Try to fill the whole keyboard up to win!
 
 Controls:
 * Arrow keys: move
