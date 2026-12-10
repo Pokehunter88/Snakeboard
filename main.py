@@ -84,6 +84,7 @@ if keyboard_name:
         print(f'No keyboard matching "{keyboard_name}" found. Available keyboards:')
         for k in keyboards:
             print("  " + k.name)
+        input("")
         raise SystemExit(1)
     device = matches[0]
 else:
@@ -91,11 +92,13 @@ else:
         device = keyboards[0]
     except IndexError:
         print("No keyboard found. Please make sure an OpenRGB compatible keyboard is connected. You may need to rescan for devices in OpenRGB.")
+        input("")
         raise SystemExit(1)
 
 ZONE = next((z for z in device.zones if z.type == ZoneType.MATRIX and z.matrix_map), None)
 if ZONE is None:
     print(f'"{device.name}" has no per-key matrix layout in OpenRGB, so Snake can\'t be played on it.')
+    input("")
     raise SystemExit(1)
 
 print("""
@@ -166,6 +169,7 @@ def load_backup():
 
         global backup_loaded
         backup_loaded = True
+        input("")
         raise SystemExit(1)
     except KeyError:
         print("\nFailed to load backup.")

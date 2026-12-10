@@ -17,12 +17,12 @@ The reason I built it was because I haven't really seen anyone else try to build
 
 * **IMPORTANT: An [OpenRGB](https://openrgb.org) compatible keyboard with a per-key matrix layout becuase the game will not work without one.**
 * [OpenRGB](https://openrgb.org) installed with the SDK Server started.
-* Windows operating system system. The game has not been tested on other operating systems, so it may not function.
+* Windows operating system. The game has not been tested on other operating systems, so it may not function.
 * Only required if your running from the source: Python 3.13 (may work on older versions but I have not tested it)
 
 # Installation
 
-* You can download the latest release exe for Windows from [Releases](https://github.com/Pokehunter88/Snakeboard/releases/latest).
+* You can download the latest release exe for Windows from [Releases](https://github.com/Pokehunter88/Snakeboard/releases/latest). Just make sure that [OpenRGB](https://openrgb.org) is installed with the SDK Server started
 * To run from source:
     * Clone the repository `git clone https://github.com/Pokehunter88/Snakeboard.git && cd Snakeboard`.
     * Create and activate a venv `python -m venv venv && venv\Scripts\activate.bat`.
